@@ -8,7 +8,8 @@ import (
 
 func RegisterStockRoutes(r *gin.Engine, db *sql.DB) {
 	repo := newStockRepository(db)
-	stockHandler := newStockHandler(repo)
+	stockService := newService(repo)
+	stockHandler := newStockHandler(repo, stockService)
 	stockRoutes := r.Group("/stocks")
 	{
 		stockRoutes.GET("", stockHandler.getAllStock)

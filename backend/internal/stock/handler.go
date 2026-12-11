@@ -14,100 +14,34 @@ import (
 
 type handler struct {
 	stockRepo *repository
+	service   *Service
 }
 
-func newStockHandler(stockRepo *repository) *handler {
-	return &handler{stockRepo: stockRepo}
+func newStockHandler(stockRepo *repository, stockService *Service) *handler {
+	return &handler{
+		stockRepo: stockRepo,
+		service:   stockService,
+	}
 }
 
 func (handler *handler) getAllStock(context *gin.Context) {
-	stocks, err := handler.stockRepo.getAllStocks()
+	overviews, err := handler.service.GetOverviews(time.Now())
 	if err != nil {
-		log.Printf("Error getting all stocks: %v", err)
+		log.Printf("Error when compute all overview: %v", err)
 		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
-	}
-	txns, err := handler.stockRepo.getAllTxn()
-	if err != nil {
-		log.Printf("Error getting all stock txn: %v", err)
-		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	divs, err := handler.stockRepo.getAllDividend()
-	if err != nil {
-		log.Printf("Error getting all dividends: %v", err)
-		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	latestPrices, err := handler.stockRepo.getAllStockLatestPrice()
-	if err != nil {
-		log.Printf("Error getting all stock latest prices: %v", err)
-		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	txnByStockName := make(map[string][]Txn)
-	for _, t := range txns {
-		// append will "append" t to `txnByStockName[t.StockName]` collection, then assign (replace) to txnByStockName[t.StockName]
-		txnByStockName[t.StockName] = append(txnByStockName[t.StockName], t)
-	}
-	divByStockName := make(map[string][]Dividend)
-	for _, d := range divs {
-		divByStockName[d.StockName] = append(divByStockName[d.StockName], d)
-	}
-	priceByStockName := make(map[string]apd.Decimal)
-	for _, d := range latestPrices {
-		priceByStockName[d.StockName] = d.LastDonePrice
-	}
-	// length 0 (no item), but capacity = size of stock to avoid resize in iteration
-	overviews := make([]Overview, 0, len(stocks))
-	for _, s := range stocks {
-		stockTxn := txnByStockName[s.StockName]
-		stockDiv := divByStockName[s.StockName]
-		var price *apd.Decimal
-		if val, ok := priceByStockName[s.StockName]; ok {
-			price = &val
-		}
-		overview, err := computeOverview(s, stockTxn, stockDiv, price, time.Now())
-		if err != nil {
-			log.Printf("Error compute overview: %v", err)
-			context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-		overviews = append(overviews, overview)
 	}
 	context.JSON(http.StatusOK, gin.H{"content": overviews})
 }
 
 func (handler *handler) getStock(context *gin.Context) {
-	stockName := context.Param("stockName")
-	stock, err := handler.stockRepo.getStockByStockName(stockName)
+	overview, err := handler.service.GetOverview(context.Param("stockName"), time.Now())
 	if err != nil {
-		log.Printf("Error getting stock: %v", err)
-		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	txns, err := handler.stockRepo.getStockTxnByStockName(stockName)
-	if err != nil {
-		log.Printf("Error getting stock: %v", err)
-		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	dividends, err := handler.stockRepo.getDividendByStockName(stockName)
-	if err != nil {
-		log.Printf("Error getting dividends: %v", err)
-		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	lastDonePrice, err := handler.stockRepo.getLatestPriceByStockName(stockName)
-	if err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			log.Printf("Error getting last done price: %v", err)
-			context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		if errors.Is(err, sql.ErrNoRows) {
+			context.JSON(http.StatusNotFound, gin.H{"error": "stock not found"})
 			return
 		}
-	}
-	overview, err := computeOverview(stock, txns, dividends, lastDonePrice, time.Now())
-	if err != nil {
+		log.Printf("Error computing stock overview: %v", err)
 		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

@@ -168,7 +168,8 @@ func npv(cashFlows []CashFlow, rate float64) float64 {
 
 func getDividendPayback(position Position, totalDiv *apd.Decimal) (*apd.Decimal, error) {
 	if position.totalInvested.IsZero() {
-		// return nil since all sold out, show N/A in FE
+		// nothing was ever paid (e.g. dividend in specie at 0 cost); totalInvested never drops on SELL,
+		// so this is not the sold-out case. Return nil so FE shows N/A
 		return nil, nil
 	}
 	dividendPayback := new(apd.Decimal)

@@ -145,10 +145,23 @@ date order (stable sort, so same-day rows keep DB order) using the average-cost 
 the `Overview` response from the position plus dividends. Transactions are entered and edited by hand, so a stored
 aggregate would go stale; compute-on-read keeps it correct for free.
 
-`GET /stocks` returns `[]Overview` for the listing page: the handler loads all stocks, all transactions and all
-dividends with one query each, groups them by `StockName` in Go, then calls `computeOverview` per stock. Don't add
-per-stock queries inside that loop (N+1). The single-stock endpoint reuses the same `computeOverview`, so list and
-detail can't disagree.
+The loading lives in `internal/stock/service.go` (`Service`), not the handler. `GetOverviews(now)` (for `GET /stocks`)
+loads all stocks, all transactions, all dividends and all latest prices with one query each, groups them by
+`StockName` in Go, then calls `computeOverview` per stock. Don't add per-stock queries inside that loop (N+1).
+`GetOverview(stockName, now)` (for `GET /stocks/:stockName`) reuses the same `computeOverview`, so list and detail
+can't disagree; a missing stock comes back wrapping `sql.ErrNoRows` (handler maps it to 404), a missing price is not
+an error (price-dependent fields become `null`). Service errors wrap with `%w` so `errors.Is` works upstream. The
+handler keeps the repository only for create/update endpoints.
+
+### Cross-module reads: export a Service, not the repository
+
+Stock is the template for the other feature packages. A feature exposes its read model through an exported
+`Service` (`NewService(db)` for other packages; unexported `newService(repo)` for its own route, so handler and service
+share one repo) whose methods return per-item overviews (`[]Overview`), never raw rows. Repositories, row types and
+calculation rules stay unexported, so each rule (ROI, units incl. fund `REINVESTED`, NAV × units) has one definition.
+Overview fields grow with the feature's own page, not with outside callers; cross-module figures (allocation %,
+portfolio totals) are computed in `portfolio`, which imports the features and must never be imported by them (import
+cycle).
 
 ### Scraping infra
 

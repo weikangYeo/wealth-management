@@ -139,15 +139,20 @@ DBPASS=<replace with your password>
 ## Note for future self
 
 ### Next todo
-- Setup stock aggregate info, in /overviews API and get stock details API, and FE show it
-    - [ ] Annualized return
-      - [ ] Unit Test
-- [ ] AI Integration - Profolio API
+
+1. Finish stock. Wire getAllStock to service.GetOverviews, fix the nil service field, and pass now through. Stock is then a finished template: []Overview from a service, pure computeOverview, and table tests.
+2. Fund. It has the most domain rules (REINVESTED, NAV, the two amount fields). Build its overview page using the same pattern. Units come from all transactions including REINVESTED, and invested cash comes from totalAmount.
+3. Gold. It's probably the simplest. It will show whether the Overview shape you settled on generalises.
+4. Portfolio last. By then each module already has its []Overview, and portfolio becomes a pure computePortfolio(...) that sums them, calculates allocation percentages, and decides how to treat a missing market value.
+- [ ] With that says, lets work on fund aggregate info and details page first!
+
+- [ ] Portfolio Overview (refer draft.json)
+  - [ ] start with allocation for each investment type act as a template
+- [ ] AI Integration - Portfolio API
 - [ ] What questions I want AI to answer, it influences I should prioritize MCP or integrate with Ollama
   - Next investment focus/next allocation
   - Monthly investment adjustment?
   - Can it relate with Global news? to suggest the possible impact
-- Portfolio Overview
 - MCP, to interact with Claude
     - Might need to do overall profolio APIs first
 - [ ] Performance enhancement, read table for aggregated data (Yes please, do at scraper logic)
