@@ -62,7 +62,7 @@ DBPASS=<replace with your password>
         - [ ] Support more than 1 gold price providers by banks/seller of gold
     - [ ] Funds
         - [X] CRUD
-        - [ ] Scrapper
+        - [X] Scrapper
             - [x] Scrape fund dist base on latest data instead of always start from day 0
             - [ ] Fund House
                 - [X] Aham (Affin Hwang)
@@ -72,7 +72,12 @@ DBPASS=<replace with your password>
                 - [ ] Vanguard
         - [ ] Clean and Recompute all income distribution job (because one error would cause cumulative cal error later)
         - [ ] Aggregated result
-            - [ ] in listing, just list % allocation of each stock would do, details need to navigate in
+            - [ ] in listing, just list % allocation of each fund would do, details need to navigate in
+            - [X] roi
+            - [X] total unit
+            - [ ] annualized return
+            - [X] total cost
+            - [X] total value
         - [ ] Widget - Total Cost, P&L, Annualized Return
     - [ ] Stock
         - [ ] Portfolio overview, group by sector (30 % bank, 20 % Tech etc)
@@ -140,8 +145,10 @@ DBPASS=<replace with your password>
 
 ### Next todo
 
-1. Finish stock. Wire getAllStock to service.GetOverviews, fix the nil service field, and pass now through. Stock is then a finished template: []Overview from a service, pure computeOverview, and table tests.
-2. Fund. It has the most domain rules (REINVESTED, NAV, the two amount fields). Build its overview page using the same pattern. Units come from all transactions including REINVESTED, and invested cash comes from totalAmount.
+- [ ] Fund. It has the most domain rules (REINVESTED, NAV, the two amount fields). Build its overview page using the same pattern. Units come from all transactions including REINVESTED, and invested cash comes from totalAmount.
+  - [ ] Annualized Return, refer stock, probably theu are the same
+    - [ ] need to refactor
+  - [ ] Fund aggregate API and FE integration
 3. Gold. It's probably the simplest. It will show whether the Overview shape you settled on generalises.
 4. Portfolio last. By then each module already has its []Overview, and portfolio becomes a pure computePortfolio(...) that sums them, calculates allocation percentages, and decides how to treat a missing market value.
 - [ ] With that says, lets work on fund aggregate info and details page first!

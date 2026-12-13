@@ -44,6 +44,17 @@ type TxnRequest struct {
 	Remark      string      `json:"remark"`
 }
 
+type Overview struct {
+	FundCode         string       `json:"fundCode"`
+	FundName         string       `json:"fundName"`
+	TotalAmount      *apd.Decimal `json:"totalAmount"` // cost of investment + sales charge
+	TotalNav         *apd.Decimal `json:"totalNav"`    // investment market value
+	TotalUnit        *apd.Decimal `json:"totalUnit"`
+	Roi              *apd.Decimal `json:"roi"`
+	AnnualizedReturn *apd.Decimal `json:"annualizedReturn"`
+	NavDate          time.Time    `json:"navDate"`
+}
+
 func (t *TxnRequest) UnmarshalJSON(data []byte) error {
 	type Alias TxnRequest
 	aux := &struct {
