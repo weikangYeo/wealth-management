@@ -2,9 +2,9 @@ package stock
 
 import (
 	"fmt"
-	"math"
 	"slices"
 	"time"
+	"wealth-management/internal/platform/xirr"
 
 	"github.com/cockroachdb/apd/v3"
 )
@@ -72,6 +72,7 @@ func computeOverview(stock Stock, txns []Txn, dividends []Dividend, lastDonePric
 	return overview, nil
 }
 
+// todo refactor
 // getAnnualizedReturn calculate base on XIRR formula, referred "npv-and-xirr.md" for more details. using *float because we need nil to represent N/A annualize return case
 func getAnnualizedReturn(txns []Txn, dividends []Dividend, holding float64, today time.Time) (*float64, error) {
 	if len(txns) == 0 {
@@ -86,52 +87,23 @@ func getAnnualizedReturn(txns []Txn, dividends []Dividend, holding float64, toda
 	if err != nil {
 		return nil, err
 	}
-	if len(cashFlows) == 0 {
-		// no cash flow
-		return nil, nil
-	}
-	// below are trying to find the rate that can make npv = 0 (XIRR)
-	// using root finding (binary search), so it would be O(logN) time complexity
-	// first set a boundary for starting ceiling and floor, FYI 1 = 100 %,
-	low, high := -0.99, 10.0
-	// edge case check, by right npv(extreme low) should return positive value, and npv(extreme high) should return negative
-	// so if they are in both side, mean it is a zero cost stock or stock without value case (referred npv-and-xirr.md)
-	npvLow, npvHigh := npv(cashFlows, low), npv(cashFlows, high)
-	if (npvLow > 0) == (npvHigh > 0) {
-		// no rate case
-		return nil, nil
-	}
-	// as long as gap close and smaller than toleranceNum, we consider it is close enough and we take the final rate
-	const toleranceNum = 1e-7
-	// binary search rate
-	for i := 0; i < 100 && high-low > toleranceNum; i++ {
-		mid := (low + high) / 2
-		midNpv := npv(cashFlows, mid)
-		if midNpv > 0 {
-			// npv beat rate, mean rate is higher
-			low = mid
-		} else {
-			high = mid
-		}
-	}
-	r := (low + high) / 2
-	return &r, nil
+	return xirr.Rate(cashFlows), nil
 }
 
-func getCashFlows(txns []Txn, dividends []Dividend, holding float64, today time.Time, firstInvestmentDate time.Time) ([]CashFlow, error) {
+func getCashFlows(txns []Txn, dividends []Dividend, holding float64, today time.Time, firstInvestmentDate time.Time) ([]xirr.CashFlow, error) {
 	// compute cash flow
-	var cashFlows []CashFlow
+	var cashFlows []xirr.CashFlow
 	for _, t := range txns {
 		amount, err := t.TotalAmount.Float64()
 		if err != nil {
 			return nil, err
 		}
-		c := CashFlow{
-			value:                   amount,
-			yearFromFirstInvestment: t.TxnDate.Sub(firstInvestmentDate).Hours() / 24 / 365,
+		c := xirr.CashFlow{
+			Value:                   amount,
+			YearFromFirstInvestment: t.TxnDate.Sub(firstInvestmentDate).Hours() / 24 / 365,
 		}
 		if t.TxnType == "BUY" {
-			c.value = c.value * -1
+			c.Value = c.Value * -1
 		}
 		cashFlows = append(cashFlows, c)
 	}
@@ -145,25 +117,16 @@ func getCashFlows(txns []Txn, dividends []Dividend, holding float64, today time.
 			return nil, err
 		}
 		cashFlows = append(cashFlows,
-			CashFlow{
-				value:                   amount,
-				yearFromFirstInvestment: d.PaymentDate.Sub(firstInvestmentDate).Hours() / 24 / 365,
+			xirr.CashFlow{
+				Value:                   amount,
+				YearFromFirstInvestment: d.PaymentDate.Sub(firstInvestmentDate).Hours() / 24 / 365,
 			})
 	}
-	cashFlows = append(cashFlows, CashFlow{
-		value:                   holding,
-		yearFromFirstInvestment: today.Sub(firstInvestmentDate).Hours() / 24 / 365,
+	cashFlows = append(cashFlows, xirr.CashFlow{
+		Value:                   holding,
+		YearFromFirstInvestment: today.Sub(firstInvestmentDate).Hours() / 24 / 365,
 	})
 	return cashFlows, nil
-}
-
-// referred npv-and-xirr.md for formula
-func npv(cashFlows []CashFlow, rate float64) float64 {
-	var result float64
-	for _, c := range cashFlows {
-		result += c.value / math.Pow(1+rate, c.yearFromFirstInvestment)
-	}
-	return result
 }
 
 func getDividendPayback(position Position, totalDiv *apd.Decimal) (*apd.Decimal, error) {

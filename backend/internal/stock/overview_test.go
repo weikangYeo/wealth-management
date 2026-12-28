@@ -341,7 +341,7 @@ func TestAnnualizedReturn(t *testing.T) {
 			},
 			holding:      2000, // 200 units × RM 10.00 (assumed last done price)
 			today:        ymd(2026, time.November, 8),
-			expectedRate: toFloatPtr(0.0774893),
+			expectedRate: new(0.0774893),
 		},
 		{
 			// real MAYBANK history: 2 buys, 18 dividends (RM 919 total), 200 units valued at an assumed RM 10.00.
@@ -394,10 +394,6 @@ func maybankDividend(exDate, paymentDate time.Time, unit, perUnit, amount string
 		GrossAmount:     *toDecimal(amount),
 		NetAmount:       *toDecimal(amount),
 	}
-}
-
-func toFloatPtr(f float64) *float64 {
-	return &f
 }
 
 // assertDecimal fails the test unless got and want are both nil, or both non-nil and numerically equal.

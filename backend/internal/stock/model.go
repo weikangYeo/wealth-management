@@ -85,13 +85,6 @@ type Position struct {
 	realizedGain  apd.Decimal
 }
 
-// CashFlow used to calculate XIRR, positive value indicate money that come in (e.g. SELL, DIVIDEND), negative value indicate money that come out from pocket (e.g. BUY, fee)
-type CashFlow struct {
-	value float64
-	// using float because XIRR is just an estimation
-	yearFromFirstInvestment float64
-}
-
 // UnmarshalJSON Custom JSON unmarshaling for date parsing,
 // auto called when ShouldBindJSON called.
 // Go principle: types own their behavior. The standard library itself does this — time.Time
