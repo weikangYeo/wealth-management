@@ -163,6 +163,13 @@ Overview fields grow with the feature's own page, not with outside callers; cros
 portfolio totals) are computed in `portfolio`, which imports the features and must never be imported by them (import
 cycle).
 
+Fund follows the same shape (`internal/fund/service.go`, `overview.go`): units = BUY + REINVESTED − SELL; invested =
+Σ BUY `totalAmount`; ROI = (market value + Σ SELL `totalAmount` − invested) / invested, which equals stock's
+(unrealized + realized) / totalInvested without an average-cost replay. REINVESTED adds units but no cash flow (in
+ROI or XIRR): its return is already inside the market value. A fund with no `fund_price_history` row gets `null`
+NAV, market value, ROI and annualized return, not 0. XIRR maths is shared in `internal/platform/xirr`; each feature
+only builds its own cash flows.
+
 ### Scraping infra
 
 `internal/platform/scrape.GetHtmlStringFromUrlViaChrome` drives headless Chrome via chromedp to fetch a page's

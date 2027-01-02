@@ -13,12 +13,12 @@
   <div class="glass-card rounded-2xl p-6">
     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p class="text-xs font-bold uppercase tracking-widest text-indigo-400">{{ fund().fundCode }}</p>
-        <h2 class="text-xl font-bold text-white mt-0.5">{{ fund().name }}</h2>
-        @if (fund().fsmUrl) {
-          <a [href]="fund().fsmUrl" target="_blank"
+        <p class="text-xs font-bold uppercase tracking-widest text-indigo-400">{{ fundOverview().fundCode }}</p>
+        <h2 class="text-xl font-bold text-white mt-0.5">{{ fundOverview().fundName }}</h2>
+        @if (fundOverview().fsmUrl) {
+          <a [href]="fundOverview().fsmUrl" target="_blank"
              class="text-xs text-slate-500 hover:text-indigo-400 transition-colors mt-1 inline-block">
-            {{ fund().fsmUrl }} ↗
+            {{ fundOverview().fsmUrl }} ↗
           </a>
         }
       </div>
@@ -27,18 +27,61 @@
       </span>
     </div>
 
+    <div class="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="bg-white/5 rounded-xl px-4 py-3">
+        <p class="text-xs text-slate-500 mb-1">Units</p>
+        <p class="font-semibold text-white">{{ fundOverview().totalUnit | number:'1.4-4' }}</p>
+      </div>
+      <div class="bg-white/5 rounded-xl px-4 py-3">
+        @let nav = fundOverview().nav;
+        <p class="text-xs text-slate-500 mb-1">Latest NAV</p>
+        @if (nav != null) {
+          <p class="font-semibold text-white">RM {{ nav | number:'1.4-4' }}</p>
+          <p class="text-xs text-slate-500 mt-0.5">{{ fundOverview().navDate | date:'yyyy-MM-dd' }}</p>
+        } @else {
+          <p class="font-semibold text-slate-500">—</p>
+        }
+      </div>
+      <div class="bg-white/5 rounded-xl px-4 py-3">
+        <p class="text-xs text-slate-500 mb-1">Total Invested</p>
+        <p class="font-semibold text-white">RM {{ fundOverview().totalInvested | number:'1.2-2' }}</p>
+      </div>
+      <div class="bg-white/5 rounded-xl px-4 py-3">
+        @let mv = fundOverview().marketValue;
+        <p class="text-xs text-slate-500 mb-1">Market Value</p>
+        @if (mv != null) {
+          <p class="font-semibold text-white">RM {{ mv | number:'1.2-2' }}</p>
+        } @else {
+          <p class="font-semibold text-slate-500">—</p>
+        }
+      </div>
+    </div>
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div class="bg-white/5 rounded-xl px-4 py-3">
-        <p class="text-xs text-slate-500 mb-1">Total Units</p>
-        <p class="font-semibold text-white">{{ totalUnits() | number:'1.4-4' }}</p>
+        @let roi = fundOverview().roi;
+        <p class="text-xs text-slate-500 mb-1">ROI</p>
+        @if (roi != null) {
+          <p class="font-semibold"
+             [class.text-emerald-400]="roi >= 0"
+             [class.text-rose-400]="roi < 0">
+            {{ roi | percent:'1.2-2' }}
+          </p>
+        } @else {
+          <p class="font-semibold text-slate-500">—</p>
+        }
       </div>
       <div class="bg-white/5 rounded-xl px-4 py-3">
-        <p class="text-xs text-slate-500 mb-1">Avg Unit Price</p>
-        <p class="font-semibold text-white">RM {{ avgUnitPrice() | number:'1.4-4' }}</p>
-      </div>
-      <div class="bg-white/5 rounded-xl px-4 py-3">
-        <p class="text-xs text-slate-500 mb-1">Net Investment Amount</p>
-        <p class="font-semibold text-white">RM {{ totalNetInvestmentAmount() | number:'1.2-2' }}</p>
+        @let ar = fundOverview().annualizedReturn;
+        <p class="text-xs text-slate-500 mb-1">Annualized Return</p>
+        @if (ar != null) {
+          <p class="font-semibold"
+             [class.text-emerald-400]="ar >= 0"
+             [class.text-rose-400]="ar < 0">
+            {{ ar | percent:'1.2-2' }}
+          </p>
+        } @else {
+          <p class="font-semibold text-slate-500">—</p>
+        }
       </div>
       <div class="bg-white/5 rounded-xl px-4 py-3">
         <p class="text-xs text-slate-500 mb-1">Total Sales Charge</p>
@@ -130,10 +173,10 @@
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-white/8">
         <div>
           <h3 class="text-sm font-bold text-white">Transaction History</h3>
-          <p class="text-xs text-slate-500 mt-0.5">All buy and sell activity for this fund.</p>
+          <p class="text-xs text-slate-500 mt-0.5">All buy, sell and reinvested activity for this fund.</p>
         </div>
         <span class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-full font-semibold">
-          Net Invested: RM {{ totalNetInvestmentAmount() | number:'1.2-2' }}
+          Total Invested: RM {{ fundOverview().totalInvested | number:'1.2-2' }}
         </span>
       </div>
 
@@ -161,6 +204,8 @@
                         [class.border-emerald-500]="txn.txnType === 'BUY'"
                         [class.bg-rose-500]="txn.txnType === 'SELL'"
                         [class.border-rose-500]="txn.txnType === 'SELL'"
+                        [class.bg-indigo-500]="txn.txnType === 'REINVESTED'"
+                        [class.border-indigo-500]="txn.txnType === 'REINVESTED'"
                   >{{ txn.txnType }}</span>
                 </td>
                 <td class="px-4 py-3.5 text-right text-xs text-slate-300">{{ txn.unit | number:'1.4-4' }}</td>

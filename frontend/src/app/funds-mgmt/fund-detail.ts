@@ -1,7 +1,7 @@
 import {CommonModule} from '@angular/common';
 import {Component, computed, inject, signal} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
-import {Fund, FundTxn, FundTxnType} from './fund.model';
+import {FundOverview, FundTxn, FundTxnType} from './fund.model';
 import {FundService} from './fund.service';
 import {MatSnackBar} from '@angular/material/snack-bar';
 
@@ -16,31 +16,19 @@ export class FundDetail {
   private readonly fundService = inject(FundService);
   private snackBar = inject(MatSnackBar);
 
-  protected fund = signal<Fund>({fundCode: '', name: '', fsmUrl: ''});
+  protected fundOverview = signal<FundOverview>({
+    fundCode: '', fundName: '', fsmUrl: '', totalUnit: 0, totalInvested: 0,
+    nav: null, navDate: null, marketValue: null, roi: null, annualizedReturn: null,
+  });
   protected transactions = signal<FundTxn[]>([]);
   protected fundCode = signal<string>('');
 
   protected txnCount = computed(() => this.transactions().length);
 
-  protected totalUnits = computed(() =>
-    this.transactions().reduce((sum, t) => {
-      return t.txnType === 'BUY' ? sum + t.unit : sum - t.unit;
-    }, 0)
-  );
-
-  protected totalNetInvestmentAmount = computed(() =>
-    this.transactions().reduce((sum, t) => sum + (t.netInvestmentAmount ?? 0), 0)
-  );
-
+  // display-only sum; units, invested, value and returns come from the backend overview
   protected totalSalesCharge = computed(() =>
     this.transactions().reduce((sum, t) => sum + t.salesCharge, 0)
   );
-
-  protected avgUnitPrice = computed(() => {
-    const units = this.totalUnits();
-    const netInvestmentAmount = this.transactions().reduce((sum, t) => sum + (t.netInvestmentAmount ?? 0), 0);
-    return units > 0 ? netInvestmentAmount / units : 0;
-  });
 
   // form preview signals
   protected netInvestmentPreview = signal<number>(0);
@@ -50,15 +38,15 @@ export class FundDetail {
     this.route.paramMap.subscribe(params => {
       const fundCode = (params.get('code') ?? '').toUpperCase();
       this.fundCode.set(fundCode);
-      this.loadFundInfo(fundCode)
-      this.loadFundTxns(fundCode)
+      this.loadFundOverview(fundCode);
+      this.loadFundTxns(fundCode);
     });
   }
 
-  private loadFundInfo(fundCode: string) {
+  private loadFundOverview(fundCode: string) {
     this.fundService.getFundOverviewByFundCode(fundCode).subscribe({
       next: data => {
-        this.fund.set(data)
+        this.fundOverview.set(data)
       },
       error: err => console.log(err)
     })
@@ -116,7 +104,7 @@ export class FundDetail {
 
     const newTxn: FundTxn = {
       id: crypto.randomUUID(),
-      fundCode: this.fund().fundCode,
+      fundCode: this.fundCode(),
       txnDate,
       txnType: txnType as FundTxnType,
       unit: unitNum,
@@ -132,7 +120,8 @@ export class FundDetail {
           duration: 3000,
           verticalPosition: 'top'
         });
-        this.loadFundTxns(this.fund().fundCode.toString());
+        this.loadFundTxns(this.fundCode());
+        this.loadFundOverview(this.fundCode());
       },
       error: (error) => {
         console.log(error);

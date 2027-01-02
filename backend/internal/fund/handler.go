@@ -1,8 +1,11 @@
 package fund
 
 import (
+	"database/sql"
+	"errors"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/cockroachdb/apd/v3"
 	"github.com/gin-gonic/gin"
@@ -10,46 +13,49 @@ import (
 )
 
 type handler struct {
-	repo *repository
+	repo    *repository
+	service *Service
 }
 
-func newHandler(repo *repository) *handler {
-	return &handler{repo: repo}
+func newHandler(repo *repository, service *Service) *handler {
+	return &handler{repo: repo, service: service}
 }
 
-// todo to be refactor to include high level aggregate info
 func (h *handler) getAllFunds(c *gin.Context) {
-	funds, err := h.repo.getAllFunds()
+	overviews, err := h.service.GetOverviews(time.Now())
 	if err != nil {
-		log.Println(err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		log.Printf("Error computing fund overviews: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"content": funds})
+	c.JSON(http.StatusOK, gin.H{"content": overviews})
 }
 
-// todo to be refactor to include individual aggregate info
 func (h *handler) getFund(c *gin.Context) {
-	fundCode := c.Param("fundCode")
-	fund, err := h.repo.getFundInfo(fundCode)
+	overview, err := h.service.GetOverview(c.Param("fundCode"), time.Now())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "fund not found"})
+			return
+		}
+		log.Printf("Error computing fund overview: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, fund)
+	c.JSON(http.StatusOK, overview)
 }
 
 func (h *handler) addFund(c *gin.Context) {
 	var req Fund
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Println(err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	err := h.repo.insertFund(req)
 	if err != nil {
 		log.Println(err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
@@ -60,7 +66,7 @@ func (h *handler) getFundTxnByFundCode(c *gin.Context) {
 	fundTxns, err := h.repo.getFundTxnByFundCode(fundCode)
 	if err != nil {
 		log.Println(err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"content": fundTxns})
@@ -71,7 +77,7 @@ func (h *handler) addFundTxn(c *gin.Context) {
 	var req TxnRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Println(err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	txn := Txn{
@@ -87,13 +93,13 @@ func (h *handler) addFundTxn(c *gin.Context) {
 
 	if err := txn.CalculateTxnTotals(apd.BaseContext.WithPrecision(14)); err != nil {
 		log.Println(err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	if err := h.repo.insertFundTxn(txn); err != nil {
 		log.Println(err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "created"})

@@ -54,6 +54,9 @@ DBPASS=<replace with your password>
                 - [ ] Total Dividends, Unrealized Profit, Realized Profit, annualized returned, average DY
             - [ ] Cash
         - [ ] AI Insight
+        - [ ] Top
+            - [ ] top 2 annualized return Fund
+            - [ ] top 2 annualized return stock
     - [X] Gold
         - [X] Import/Export
             - [X] Upsert Gold Txn
@@ -145,10 +148,6 @@ DBPASS=<replace with your password>
 
 ### Next todo
 
-- [ ] Fund. It has the most domain rules (REINVESTED, NAV, the two amount fields). Build its overview page using the same pattern. Units come from all transactions including REINVESTED, and invested cash comes from totalAmount.
-  - [ ] Annualized Return, refer stock, probably theu are the same
-    - [ ] need to refactor
-  - [ ] Fund aggregate API and FE integration
 3. Gold. It's probably the simplest. It will show whether the Overview shape you settled on generalises.
 4. Portfolio last. By then each module already has its []Overview, and portfolio becomes a pure computePortfolio(...) that sums them, calculates allocation percentages, and decides how to treat a missing market value.
 - [ ] With that says, lets work on fund aggregate info and details page first!

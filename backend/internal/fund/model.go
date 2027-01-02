@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
+	"wealth-management/internal/platform/decimal"
 
 	"github.com/cockroachdb/apd/v3"
 )
@@ -47,12 +48,35 @@ type TxnRequest struct {
 type Overview struct {
 	FundCode         string       `json:"fundCode"`
 	FundName         string       `json:"fundName"`
-	TotalAmount      *apd.Decimal `json:"totalAmount"` // cost of investment + sales charge
-	TotalNav         *apd.Decimal `json:"totalNav"`    // investment market value
-	TotalUnit        *apd.Decimal `json:"totalUnit"`
+	FsmURL           string       `json:"fsmUrl"`
+	TotalUnit        apd.Decimal  `json:"totalUnit"`
+	TotalInvested    apd.Decimal  `json:"totalInvested"` // sum of BUY totalAmount: cash put in, sales charge included
+	Nav              *apd.Decimal `json:"nav"`           // latest NAV per unit; nil when there is no price yet
+	NavDate          *time.Time   `json:"navDate"`
+	MarketValue      *apd.Decimal `json:"marketValue"` // units × NAV
 	Roi              *apd.Decimal `json:"roi"`
-	AnnualizedReturn *apd.Decimal `json:"annualizedReturn"`
-	NavDate          time.Time    `json:"navDate"`
+	AnnualizedReturn *float64     `json:"annualizedReturn"`
+}
+
+// MarshalJSON has a value receiver so it also runs when an Overview is passed by value (e.g. in a slice), and emits
+// decimals as JSON numbers, with nil pointers as null.
+func (o Overview) MarshalJSON() ([]byte, error) {
+	type Alias Overview
+	return json.Marshal(struct {
+		TotalUnit     json.Number  `json:"totalUnit"`
+		TotalInvested json.Number  `json:"totalInvested"`
+		Nav           *json.Number `json:"nav"`
+		MarketValue   *json.Number `json:"marketValue"`
+		Roi           *json.Number `json:"roi"`
+		Alias
+	}{
+		TotalUnit:     json.Number(o.TotalUnit.String()),
+		TotalInvested: json.Number(o.TotalInvested.String()),
+		Nav:           decimal.ToJSONNumber(o.Nav),
+		MarketValue:   decimal.ToJSONNumber(o.MarketValue),
+		Roi:           decimal.ToJSONNumber(o.Roi),
+		Alias:         Alias(o),
+	})
 }
 
 func (t *TxnRequest) UnmarshalJSON(data []byte) error {

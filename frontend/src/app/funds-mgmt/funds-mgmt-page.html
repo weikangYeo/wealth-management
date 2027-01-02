@@ -79,7 +79,10 @@
             <thead>
               <tr class="text-xs text-slate-500 uppercase tracking-wider border-b border-white/8">
                 <th class="text-left px-5 py-3 font-semibold bg-white/3">Fund</th>
-                <th class="text-left px-4 py-3 font-semibold bg-white/3">Name</th>
+                <th class="text-right px-4 py-3 font-semibold bg-white/3">Total Invested</th>
+                <th class="text-right px-4 py-3 font-semibold bg-white/3">Market Value</th>
+                <th class="text-right px-4 py-3 font-semibold bg-white/3">ROI</th>
+                <th class="text-right px-4 py-3 font-semibold bg-white/3">Ann. Return</th>
                 <th class="px-4 py-3 bg-white/3"></th>
               </tr>
             </thead>
@@ -90,10 +93,45 @@
                   (click)="openFundDetails(fund.fundCode)"
                 >
                   <td class="px-5 py-4">
-                    <p class="font-bold text-indigo-300 text-xs tracking-widest uppercase">{{ fund.fundCode }}</p>
+                    <p class="font-semibold text-indigo-300 text-sm">{{ fund.fundName }}</p>
                   </td>
-                  <td class="px-4 py-4">
-                    <p class="text-xs text-slate-400">{{ fund.name }}</p>
+                  <td class="px-4 py-4 text-right text-slate-300 font-medium text-sm">
+                    RM {{ fund.totalInvested | number:'1.2-2' }}
+                  </td>
+                  <td class="px-4 py-4 text-right text-sm font-medium">
+                    @let mv = fund.marketValue;
+                    @if (mv != null) {
+                      <span [class.text-emerald-400]="mv > fund.totalInvested"
+                            [class.text-rose-400]="mv <= fund.totalInvested">
+                        RM {{ mv | number:'1.2-2' }}
+                      </span>
+                    } @else {
+                      <span class="text-slate-500">—</span>
+                    }
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    @let roi = fund.roi;
+                    @if (roi != null) {
+                      <span class="text-xs font-semibold"
+                            [class.text-emerald-400]="roi >= 0"
+                            [class.text-rose-400]="roi < 0">
+                        {{ roi | percent:'1.2-2' }}
+                      </span>
+                    } @else {
+                      <span class="text-xs text-slate-500">—</span>
+                    }
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    @let ar = fund.annualizedReturn;
+                    @if (ar != null) {
+                      <span class="text-xs font-semibold"
+                            [class.text-emerald-400]="ar >= 0"
+                            [class.text-rose-400]="ar < 0">
+                        {{ ar | percent:'1.2-2' }}
+                      </span>
+                    } @else {
+                      <span class="text-xs text-slate-500">—</span>
+                    }
                   </td>
                   <td class="px-4 py-4 text-right">
                     <span class="text-xs text-indigo-400 font-semibold whitespace-nowrap">Details →</span>

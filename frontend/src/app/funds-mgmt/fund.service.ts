@@ -3,19 +3,19 @@ import {HttpClient} from '@angular/common/http';
 
 
 import {PaginatedResponse} from '../common/pagination.model';
-import {Fund, FundTxn, FundTxnReq} from './fund.model';
+import {Fund, FundOverview, FundTxn, FundTxnReq} from './fund.model';
 
 @Injectable({providedIn: 'root'})
 export class FundService {
   private http = inject(HttpClient);
   private readonly FUND_DOMAIN_API_URL = '/funds';
 
-  getAllFundInfo() {
-    return this.http.get<PaginatedResponse<Fund>>(this.FUND_DOMAIN_API_URL);
+  getFunds() {
+    return this.http.get<PaginatedResponse<FundOverview>>(this.FUND_DOMAIN_API_URL);
   }
 
   getFundOverviewByFundCode(fundCode: string) {
-    return this.http.get<Fund>(this.FUND_DOMAIN_API_URL + '/' + fundCode);
+    return this.http.get<FundOverview>(this.FUND_DOMAIN_API_URL + '/' + fundCode);
   }
 
   getFundTxnByFundCode(fundCode: string) {

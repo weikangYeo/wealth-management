@@ -1,4 +1,4 @@
-export type FundTxnType = 'BUY' | 'SELL';
+export type FundTxnType = 'BUY' | 'SELL' | 'REINVESTED';
 
 export interface Fund {
   fundCode: string;
@@ -29,6 +29,16 @@ export interface FundPriceHistory {
   nav: number;
 }
 
-export interface PaginatedResponse<T> {
-  content: T[];
+// Mirrors backend fund.Overview. Price-dependent fields are null when the fund has no NAV yet.
+export interface FundOverview {
+  fundCode: string;
+  fundName: string;
+  fsmUrl: string;
+  totalUnit: number;
+  totalInvested: number;
+  nav: number | null;
+  navDate: string | null;
+  marketValue: number | null;
+  roi: number | null;
+  annualizedReturn: number | null;
 }

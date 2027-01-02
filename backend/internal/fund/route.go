@@ -8,7 +8,7 @@ import (
 
 func RegisterFundRoutes(r *gin.Engine, db *sql.DB) {
 	repo := newRepository(db)
-	h := newHandler(repo)
+	h := newHandler(repo, newService(repo))
 	route := r.Group("/funds")
 	{
 		route.GET("", h.getAllFunds)

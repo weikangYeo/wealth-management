@@ -72,7 +72,6 @@ func computeOverview(stock Stock, txns []Txn, dividends []Dividend, lastDonePric
 	return overview, nil
 }
 
-// todo refactor
 // getAnnualizedReturn calculate base on XIRR formula, referred "npv-and-xirr.md" for more details. using *float because we need nil to represent N/A annualize return case
 func getAnnualizedReturn(txns []Txn, dividends []Dividend, holding float64, today time.Time) (*float64, error) {
 	if len(txns) == 0 {

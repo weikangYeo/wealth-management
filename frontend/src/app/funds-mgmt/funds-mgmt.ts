@@ -2,7 +2,7 @@ import {CommonModule} from '@angular/common';
 import {Component, computed, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
-import {Fund} from './fund.model';
+import {FundOverview} from './fund.model';
 import {FundService} from './fund.service';
 import {MatSnackBar} from '@angular/material/snack-bar';
 
@@ -17,7 +17,7 @@ export class FundsMgmt {
   private fundService = inject(FundService);
   private snackBar = inject(MatSnackBar);
 
-  protected funds = signal<Fund[]>([]);
+  protected funds = signal<FundOverview[]>([]);
   protected fundCount = computed(() => this.funds().length);
 
   protected saveFundProfile(fundCode: string, name: string, fsmUrl: string) {
@@ -31,7 +31,7 @@ export class FundsMgmt {
             duration: 3000,
             verticalPosition: 'top'
           });
-          this.getAllFundInfo();
+          this.loadFunds();
         },
         error: (err) => {
           console.log(err);
@@ -44,14 +44,14 @@ export class FundsMgmt {
     this.router.navigate(['/funds', fundCode]);
   }
 
-  private getAllFundInfo() {
-    this.fundService.getAllFundInfo().subscribe(data => {
+  private loadFunds() {
+    this.fundService.getFunds().subscribe(data => {
       this.funds.set(data.content);
     });
   }
 
   ngOnInit() {
-    this.getAllFundInfo();
+    this.loadFunds();
 
   }
 }
